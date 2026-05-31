@@ -1,1 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ElevenLabs — Product Teardown · Akshay Prajapati</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;700&family=Oxanium:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#030308;
+  --bg2:#070710;
+  --bg3:#0b0b18;
+  --panel:#0f0f1e;
+  --card:#13132a;
+  --border:#ffffff0d;
+  --border2:#ffffff1a;
+  --border3:#ffffff30;
+  --cyan:#00e5ff;
+  --cyan2:#00b8d4;
+  --lime:#b2ff59;
+  --lime2:#76ff03;
+  --amber:#ffab40;
+  --rose:#ff4081;
+  --violet:#7c4dff;
+  --teal:#1de9b6;
+  --ice:#ccd6f6;
+  --mist:#8892b0;
+  --fog:#4a5568;
+  --white-warm:#f0f4ff;
+  --font-head:'Oxanium',sans-serif;
+  --font-body:'Rajdhani',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+  --ease:cubic-bezier(0.16,1,0.3,1);
+}
+html{scroll-behavior:smooth;font-size:16px;}
+body{background:var(--bg);color:var(--ice);font-family:var(--font-body);overflow-x:hidden;-webkit-font-smoothing:antialiased;}
 
+/* ── CURSOR ── */
+#cur{position:fixed;top:0;left:0;pointer-events:none;z-index:9999;mix-blend-mode:screen;}
+.cur-dot{position:absolute;width:8px;height:8px;background:var(--cyan);border-radius:50%;transform:translate(-50%,-50%);transition:transform .1s;}
+.cur-ring{position:absolute;width:40px;height:40px;border:1px solid rgba(0,229,255,.35);border-radius:50%;transform:translate(-50%,-50%);transition:all .4s var(--ease);}
+body.hlk .cur-dot{background:var(--lime);transform:translate(-50%,-50%) scale(1.5);}
+body.hlk .cur-ring{width:56px;height:56px;border-color:var(--lime);}
+
+/* ── PROGRESS ── */
+#prog{position:fixed;top:0;left:0;z-index:200;height:2px;width:0%;background:linear-gradient(90deg,var(--cyan),var(--lime),var(--amber));transition:width .08s linear;}
+
+/* ── NOISE ── */
+#noise{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:180px;}
+
+/* ── SCANLINES ── */
+#scanlines{position:fixed;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,229,255,.008) 2px,rgba(0,229,255,.008) 4px);}
+
+/* ── LOADER ── */
+#loader{position:fixed;inset:0;z-index:9998;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2rem;transition:opacity .7s var(--ease),visibility .7s;}
+#loader.out{opacity:0;visibility:hidden;pointer-events:none;}
+.ld-logo{font-family:var(--font-head);font-size:clamp(2rem,8vw,5rem);font-weight:800;letter-spacing:8px;color:transparent;-webkit-text-stroke:1px rgba(0,229,255,.3);position:relative;overflow:hidden;}
+.ld-fill{position:absolute;inset:0;color:var(--cyan);-webkit-text-stroke:0;clip-path:inset(0 100% 0 0);transition:clip-path 1.3s var(--ease);}
+.ld-bar-wrap{width:240px;height:1px;background:rgba(255,255,255,.08);}
+.ld-bar{height:100%;width:0%;background:linear-gradient(90deg,var(--cyan),var(--lime));transition:width 1.4s var(--ease);}
+.ld-txt{font-family:var(--font-mono);font-size:.65rem;color:var(--mist);letter-spacing:4px;}
+
+/* ── NAV ── */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1rem 4vw;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid transparent;transition:all .4s;}
+nav.sc{background:rgba(3,3,8,.9);backdrop-filter:blur(20px);border-color:var(--border);}
+.nav-logo{font-family:var(--font-head);font-size:1.2rem;font-weight:700;letter-spacing:6px;color:var(--white-warm);text-decoration:none;}
+.nav-logo span{color:var(--cyan);}
+.nav-links{display:flex;gap:2rem;list-style:none;}
+.nav-links a{font-family:var(--font-mono);font-size:.62rem;letter-spacing:2px;text-transform:uppercase;color:var(--mist);text-decoration:none;transition:color .2s;position:relative;}
+.nav-links a::after{content:'';position:absolute;bottom:-4px;left:0;width:0;height:1px;background:var(--cyan);transition:width .3s var(--ease);}
+.nav-links a:hover{color:var(--white-warm);}
+.nav-links a:hover::after{width:100%;}
+.nav-badge{font-family:var(--font-mono);font-size:.6rem;letter-spacing:2px;color:var(--bg);background:var(--cyan);padding:.4rem 1rem;border-radius:2px;text-transform:uppercase;}
+
+/* ── HERO ── */
+#hero{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:0 4vw;overflow:hidden;}
+#hero-canvas{position:absolute;inset:0;z-index:0;}
+.hero-grid{position:absolute;inset:0;z-index:0;background-image:linear-gradient(rgba(0,229,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.04) 1px,transparent 1px);background-size:60px 60px;mask-image:radial-gradient(ellipse 70% 70% at 50% 50%,black,transparent);}
+.hero-orb1{position:absolute;width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,rgba(0,229,255,.12),transparent 65%);top:-200px;right:-200px;animation:hob1 14s ease-in-out infinite;pointer-events:none;filter:blur(40px);}
+.hero-orb2{position:absolute;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(178,255,89,.08),transparent 65%);bottom:-150px;left:-100px;animation:hob2 18s ease-in-out infinite;pointer-events:none;filter:blur(40px);}
+@keyframes hob1{0%,100%{transform:translate(0,0);}50%{transform:translate(-80px,50px);}}
+@keyframes hob2{0%,100%{transform:translate(0,0);}50%{transform:translate(60px,-70px);}}
+.hero-content{position:relative;z-index:3;max-width:1000px;}
+.hero-label{font-family:var(--font-mono);font-size:.65rem;letter-spacing:5px;color:var(--cyan);text-transform:uppercase;display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;opacity:0;animation:slideUp .8s .3s var(--ease) forwards;}
+.hero-label::before{content:'';display:block;width:30px;height:1px;background:var(--cyan);}
+.hero-title{font-family:var(--font-head);font-size:clamp(3.5rem,9vw,9rem);font-weight:800;line-height:.9;letter-spacing:-2px;margin-bottom:1.5rem;}
+.hero-title-line{overflow:hidden;display:block;}
+.hero-title-line span{display:block;opacity:0;transform:translateY(100%);}
+.l1 span{animation:slideUp .9s .5s var(--ease) forwards;}
+.l2 span{animation:slideUp .9s .65s var(--ease) forwards;color:transparent;-webkit-text-stroke:1px rgba(0,229,255,.4);}
+.l3 span{animation:slideUp .9s .8s var(--ease) forwards;color:var(--cyan);}
+@keyframes slideUp{to{opacity:1;transform:translateY(0);}}
+.hero-sub{font-size:1.1rem;line-height:1.8;color:var(--mist);max-width:560px;margin-bottom:2.5rem;opacity:0;animation:slideUp .8s 1s var(--ease) forwards;}
+.hero-meta{display:flex;gap:3rem;opacity:0;animation:slideUp .8s 1.2s var(--ease) forwards;}
+.hm-item{}
+.hm-val{font-family:var(--font-head);font-size:2.2rem;font-weight:700;color:var(--cyan);display:block;line-height:1;}
+.hm-lbl{font-family:var(--font-mono);font-size:.58rem;color:var(--fog);letter-spacing:3px;text-transform:uppercase;margin-top:.3rem;}
+/* Scrolling waveform decoration */
+.wave-strip{position:absolute;bottom:0;left:0;right:0;height:80px;z-index:3;overflow:hidden;opacity:.2;}
+.wave-svg{animation:waveScroll 12s linear infinite;}
+@keyframes waveScroll{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+
+/* ── SECTIONS ── */
+section{position:relative;z-index:2;padding:8rem 4vw;}
+.sec-alt{background:var(--bg2);}
+.sec-tag{display:inline-flex;align-items:center;gap:.8rem;margin-bottom:1.5rem;}
+.sec-num{font-family:var(--font-mono);font-size:.6rem;color:var(--cyan);letter-spacing:3px;}
+.sec-line{width:24px;height:1px;background:var(--cyan);}
+.sec-lbl{font-family:var(--font-mono);font-size:.6rem;color:var(--fog);letter-spacing:3px;text-transform:uppercase;}
+.sec-heading{font-family:var(--font-head);font-size:clamp(2rem,5vw,4rem);font-weight:700;line-height:1;letter-spacing:-1px;margin-bottom:1rem;}
+.sec-heading em{font-style:normal;color:var(--cyan);}
+.sec-heading .lime{color:var(--lime);}
+.sec-heading .amber{color:var(--amber);}
+.sec-heading .rose{color:var(--rose);}
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--border2),transparent);border:none;margin:0;}
+
+/* ── Q CARDS ── */
+.q-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;position:relative;transition:all .4s var(--ease);}
+.q-card:hover{border-color:var(--border2);transform:translateY(-4px);box-shadow:0 20px 60px rgba(0,229,255,.06);}
+.q-card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease);}
+.q-card:hover::before{transform:scaleX(1);}
+.q-card-head{padding:2rem 2rem 1.2rem;display:flex;align-items:flex-start;gap:1.5rem;border-bottom:1px solid var(--border);}
+.q-num{font-family:var(--font-head);font-size:3.5rem;font-weight:700;color:rgba(0,229,255,.08);line-height:1;flex-shrink:0;}
+.q-title{font-family:var(--font-head);font-size:1.3rem;font-weight:600;color:var(--white-warm);padding-top:.5rem;}
+.q-body{padding:1.8rem 2rem 2rem;}
+.q-body p{font-family:'Inter',sans-serif;font-size:.9rem;line-height:1.9;color:var(--mist);margin-bottom:1rem;}
+.q-body p strong{color:var(--white-warm);}
+.q-body p:last-child{margin-bottom:0;}
+
+/* Highlight block */
+.hl-block{background:linear-gradient(90deg,rgba(0,229,255,.06),transparent);border-left:2px solid var(--cyan);border-radius:0 8px 8px 0;padding:1.2rem 1.5rem;margin:1.2rem 0;}
+.hl-block.lime{background:linear-gradient(90deg,rgba(178,255,89,.06),transparent);border-color:var(--lime);}
+.hl-block.amber{background:linear-gradient(90deg,rgba(255,171,64,.06),transparent);border-color:var(--amber);}
+.hl-block.rose{background:linear-gradient(90deg,rgba(255,64,129,.06),transparent);border-color:var(--rose);}
+.hl-block p{font-size:.85rem;color:var(--ice);line-height:1.8;margin:0!important;}
+
+/* Grid layouts */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.2rem;}
+.grid-full{grid-column:1/-1;}
+
+/* ── USER CARDS ── */
+.user-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:1.8rem;transition:all .4s;position:relative;overflow:hidden;}
+.user-card::after{content:'';position:absolute;inset:0;background:var(--uc-grad,linear-gradient(135deg,rgba(0,229,255,.04),transparent));opacity:0;transition:opacity .4s;}
+.user-card:hover::after{opacity:1;}
+.user-card:hover{border-color:var(--border2);}
+.uc-icon{font-size:2.2rem;margin-bottom:1rem;display:block;}
+.uc-title{font-family:var(--font-head);font-size:1rem;font-weight:600;color:var(--white-warm);margin-bottom:.5rem;}
+.uc-desc{font-family:'Inter',sans-serif;font-size:.8rem;color:var(--mist);line-height:1.8;}
+.uc-pill{display:inline-flex;font-family:var(--font-mono);font-size:.55rem;letter-spacing:1.5px;padding:.25rem .7rem;border-radius:20px;margin-top:.8rem;}
+.up-cyan{background:rgba(0,229,255,.1);color:var(--cyan);border:1px solid rgba(0,229,255,.25);}
+.up-lime{background:rgba(178,255,89,.1);color:var(--lime2);border:1px solid rgba(178,255,89,.25);}
+.up-amber{background:rgba(255,171,64,.1);color:var(--amber);border:1px solid rgba(255,171,64,.25);}
+.up-violet{background:rgba(124,77,255,.1);color:#b388ff;border:1px solid rgba(124,77,255,.25);}
+.up-rose{background:rgba(255,64,129,.1);color:var(--rose);border:1px solid rgba(255,64,129,.25);}
+.up-teal{background:rgba(29,233,182,.1);color:var(--teal);border:1px solid rgba(29,233,182,.25);}
+
+/* ── FEATURE CARDS ── */
+.feat-card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;position:relative;transition:all .4s var(--ease);}
+.feat-card:hover{border-color:var(--fc-accent,var(--cyan));box-shadow:0 0 40px var(--fc-glow,rgba(0,229,255,.08));}
+.feat-card-top{padding:2.5rem 2rem 2rem;position:relative;}
+.feat-icon{font-size:2.5rem;margin-bottom:1rem;display:block;}
+.feat-title{font-family:var(--font-head);font-size:1.3rem;font-weight:700;color:var(--white-warm);margin-bottom:.5rem;}
+.feat-tag{font-family:var(--font-mono);font-size:.55rem;letter-spacing:2px;text-transform:uppercase;margin-bottom:1rem;display:block;}
+.feat-desc{font-family:'Inter',sans-serif;font-size:.85rem;color:var(--mist);line-height:1.85;}
+.feat-badge{position:absolute;top:1.5rem;right:1.5rem;font-family:var(--font-mono);font-size:.55rem;letter-spacing:1.5px;padding:.3rem .7rem;border-radius:4px;}
+.fb-win{background:rgba(0,229,255,.12);color:var(--cyan);border:1px solid rgba(0,229,255,.3);}
+.feat-card-bottom{padding:1.5rem 2rem 2rem;border-top:1px solid var(--border);}
+.feat-stat{display:flex;gap:.5rem;align-items:baseline;margin-bottom:.3rem;}
+.feat-stat-val{font-family:var(--font-head);font-size:2rem;font-weight:700;color:var(--fc-color,var(--cyan));}
+.feat-stat-unit{font-family:var(--font-mono);font-size:.65rem;color:var(--mist);}
+
+/* ── METRICS ── */
+.metric-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.8rem;text-align:center;position:relative;overflow:hidden;transition:all .4s;}
+.metric-card:hover{border-color:var(--border2);transform:translateY(-3px);}
+.metric-card::before{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--mc-grad,linear-gradient(90deg,var(--cyan),var(--lime)));}
+.metric-val{font-family:var(--font-head);font-size:2.5rem;font-weight:700;display:block;line-height:1;background:var(--mc-text,linear-gradient(135deg,var(--cyan),var(--lime)));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.metric-label{font-family:var(--font-mono);font-size:.6rem;color:var(--fog);letter-spacing:2px;text-transform:uppercase;margin-top:.5rem;display:block;}
+.metric-desc{font-family:'Inter',sans-serif;font-size:.78rem;color:var(--mist);margin-top:.6rem;line-height:1.6;}
+
+/* ── RISK CARD ── */
+.risk-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:1.8rem 2rem;display:flex;gap:1.5rem;align-items:flex-start;transition:all .4s;}
+.risk-card:hover{border-color:rgba(255,64,129,.3);}
+.risk-icon{font-size:2rem;flex-shrink:0;}
+.risk-body{}
+.risk-title{font-family:var(--font-head);font-size:1rem;font-weight:600;color:var(--white-warm);margin-bottom:.5rem;}
+.risk-desc{font-family:'Inter',sans-serif;font-size:.82rem;color:var(--mist);line-height:1.8;}
+.risk-level{display:inline-flex;align-items:center;gap:.4rem;font-family:var(--font-mono);font-size:.55rem;letter-spacing:1.5px;padding:.25rem .7rem;border-radius:20px;margin-top:.6rem;}
+.rl-high{background:rgba(255,64,129,.1);color:var(--rose);border:1px solid rgba(255,64,129,.3);}
+.rl-med{background:rgba(255,171,64,.1);color:var(--amber);border:1px solid rgba(255,171,64,.3);}
+
+/* ── FORMULA BOX ── */
+.formula{background:rgba(0,0,0,.4);border:1px solid var(--border2);border-radius:8px;padding:1.2rem 1.5rem;font-family:var(--font-mono);font-size:.8rem;color:var(--cyan);letter-spacing:.5px;overflow-x:auto;}
+
+/* ── REVEAL ── */
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .8s var(--ease),transform .8s var(--ease);}
+.reveal.v{opacity:1;transform:none;}
+.reveal-l{opacity:0;transform:translateX(-30px);transition:opacity .8s var(--ease),transform .8s var(--ease);}
+.reveal-l.v{opacity:1;transform:none;}
+.reveal-r{opacity:0;transform:translateX(30px);transition:opacity .8s var(--ease),transform .8s var(--ease);}
+.reveal-r.v{opacity:1;transform:none;}
+.d1{transition-delay:.05s;}.d2{transition-delay:.12s;}.d3{transition-delay:.19s;}.d4{transition-delay:.26s;}.d5{transition-delay:.33s;}.d6{transition-delay:.4s;}
+
+/* ── PRODUCT HUNT BADGE ── */
+.ph-embed{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:2rem;display:flex;align-items:center;gap:1.5rem;margin-bottom:2rem;transition:all .4s;}
+.ph-embed:hover{border-color:var(--border2);}
+.ph-icon{font-size:2.5rem;}
+.ph-info{}
+.ph-label{font-family:var(--font-mono);font-size:.6rem;color:var(--fog);letter-spacing:3px;text-transform:uppercase;margin-bottom:.3rem;}
+.ph-title{font-family:var(--font-head);font-size:1.2rem;font-weight:600;color:var(--white-warm);margin-bottom:.3rem;}
+.ph-sub{font-family:'Inter',sans-serif;font-size:.8rem;color:var(--mist);}
+.ph-badge{margin-left:auto;font-family:var(--font-mono);font-size:.6rem;letter-spacing:1.5px;padding:.4rem .9rem;background:rgba(255,171,64,.12);color:var(--amber);border:1px solid rgba(255,171,64,.3);border-radius:4px;white-space:nowrap;}
+
+/* ── WAVEFORM VISUAL ── */
+.waveform-container{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:2rem;margin:1.5rem 0;position:relative;overflow:hidden;}
+.wf-label{font-family:var(--font-mono);font-size:.6rem;color:var(--cyan);letter-spacing:3px;text-transform:uppercase;margin-bottom:1.5rem;display:block;}
+.wf-bars{display:flex;align-items:center;gap:3px;height:80px;}
+.wf-bar{background:var(--cyan);border-radius:2px;width:4px;animation:wfPulse var(--d,1s) ease-in-out infinite alternate;opacity:.6;}
+@keyframes wfPulse{from{height:var(--h1,20%);opacity:.4;}to{height:var(--h2,80%);opacity:1;}}
+
+/* ── TIMELINE ── */
+.tl{position:relative;padding-left:3rem;}
+.tl::before{content:'';position:absolute;left:10px;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,var(--cyan),transparent);}
+.tl-item{position:relative;margin-bottom:2rem;padding:.1rem 0;}
+.tl-dot2{position:absolute;left:-2.2rem;top:.4rem;width:12px;height:12px;border-radius:50%;border:2px solid var(--cyan);background:var(--bg);transition:all .3s;}
+.tl-item:hover .tl-dot2{background:var(--cyan);box-shadow:0 0 15px rgba(0,229,255,.5);}
+.tl-year2{font-family:var(--font-mono);font-size:.6rem;color:var(--cyan);letter-spacing:2px;margin-bottom:.3rem;}
+.tl-head{font-family:var(--font-head);font-size:1rem;font-weight:600;color:var(--white-warm);margin-bottom:.3rem;}
+.tl-text{font-family:'Inter',sans-serif;font-size:.82rem;color:var(--mist);line-height:1.7;}
+
+/* ── IMAGE CARD ── */
+.img-card{border-radius:12px;overflow:hidden;border:1px solid var(--border);position:relative;}
+.img-card img{width:100%;height:220px;object-fit:cover;filter:brightness(.85) saturate(1.2);}
+.img-overlay{position:absolute;bottom:0;left:0;right:0;padding:1rem 1.2rem;background:linear-gradient(transparent,rgba(3,3,8,.95));}
+.img-caption{font-family:var(--font-mono);font-size:.6rem;color:var(--cyan);letter-spacing:2px;}
+
+/* ── ABOUT AUTHOR ── */
+#author{background:linear-gradient(135deg,var(--bg3),var(--panel));border-top:1px solid var(--border);}
+.author-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:2.5rem;display:flex;gap:2rem;align-items:flex-start;}
+.author-avatar{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--lime));display:flex;align-items:center;justify-content:center;font-family:var(--font-head);font-size:1.5rem;font-weight:700;color:var(--bg);flex-shrink:0;}
+.author-info{}
+.author-name{font-family:var(--font-head);font-size:1.4rem;font-weight:700;color:var(--white-warm);letter-spacing:1px;}
+.author-role{font-family:var(--font-mono);font-size:.62rem;color:var(--cyan);letter-spacing:3px;text-transform:uppercase;margin:.2rem 0 .8rem;}
+.author-bio{font-family:'Inter',sans-serif;font-size:.85rem;color:var(--mist);line-height:1.8;margin-bottom:1rem;}
+.author-contacts{display:flex;flex-wrap:wrap;gap:.8rem;}
+.contact-pill{display:flex;align-items:center;gap:.5rem;font-family:var(--font-mono);font-size:.6rem;letter-spacing:1px;padding:.4rem .9rem;border:1px solid var(--border2);border-radius:20px;color:var(--mist);text-decoration:none;transition:all .3s;}
+.contact-pill:hover{border-color:var(--cyan);color:var(--cyan);}
+.id-badge{background:rgba(0,229,255,.06);border:1px solid rgba(0,229,255,.2);border-radius:8px;padding:1rem 1.5rem;margin-top:1rem;display:inline-flex;gap:1rem;align-items:center;}
+.id-label{font-family:var(--font-mono);font-size:.58rem;color:var(--fog);letter-spacing:2px;text-transform:uppercase;}
+.id-val{font-family:var(--font-mono);font-size:.75rem;color:var(--cyan);}
+
+/* ── FOOTER ── */
+footer{z-index:2;position:relative;background:var(--bg);border-top:1px solid var(--border);padding:2rem 4vw;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;}
+.ft-logo{font-family:var(--font-head);font-size:1rem;font-weight:700;letter-spacing:6px;color:var(--white-warm);}
+.ft-logo span{color:var(--cyan);}
+.ft-copy{font-family:var(--font-mono);font-size:.58rem;color:var(--fog);letter-spacing:2px;}
+.ft-links{display:flex;gap:1.5rem;}
+.ft-links a{font-family:var(--font-mono);font-size:.58rem;color:var(--fog);text-decoration:none;letter-spacing:2px;transition:color .2s;}
+.ft-links a:hover{color:var(--cyan);}
+
+/* ── SUMMARY TABLE ── */
+.sum-table{width:100%;border-collapse:collapse;}
+.sum-table th{font-family:var(--font-mono);font-size:.6rem;letter-spacing:2px;text-transform:uppercase;color:var(--cyan);padding:.8rem 1rem;text-align:left;border-bottom:1px solid var(--border);}
+.sum-table td{font-family:'Inter',sans-serif;font-size:.82rem;color:var(--mist);padding:.9rem 1rem;border-bottom:1px solid var(--border);}
+.sum-table td:first-child{color:var(--white-warm);font-weight:500;}
+.sum-table tr:hover td{background:rgba(0,229,255,.02);}
+
+/* competitor comparison */
+.comp-row{display:flex;align-items:center;gap:1rem;padding:.8rem 0;border-bottom:1px solid var(--border);}
+.comp-row:last-child{border-bottom:none;}
+.comp-name{font-family:var(--font-head);font-size:.9rem;font-weight:600;color:var(--white-warm);width:160px;flex-shrink:0;}
+.comp-bar-wrap{flex:1;height:6px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden;}
+.comp-bar{height:100%;border-radius:3px;transition:width 1.2s .5s var(--ease);}
+.comp-score{font-family:var(--font-mono);font-size:.65rem;color:var(--mist);width:40px;text-align:right;}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .grid2,.grid3{grid-template-columns:1fr;}
+  .author-card{flex-direction:column;}
+  .nav-links{display:none;}
+  .hero-meta{gap:1.5rem;}
+  .q-card-head{gap:1rem;}
+  .q-num{font-size:2rem;}
+}
+</style>
+</head>
+<body>
+
+<div id="noise"></div>
+<div id="scanlines"></div>
+<div id="prog"></div>
+<div id="cur"><div class="cur-dot" id="cd"></div><div class="cur-ring" id="cr"></div></div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="ld-logo">ELEVENLABS<div class="ld-fill" id="ldf">ELEVENLABS</div></div>
+  <div class="ld-bar-wrap"><div class="ld-bar" id="ldb"></div></div>
+  <div class="ld-txt" id="ldp">LOADING TEARDOWN · 0%</div>
+</div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#hero" class="nav-logo">11<span>LABS</span></a>
+  <ul class="nav-links">
+    <li><a href="#problem">Problem</a></li>
+    <li><a href="#users">Users</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#metrics">Metrics</a></li>
+    <li><a href="#risks">Risks</a></li>
+    <li><a href="#author">Author</a></li>
+  </ul>
+  <span class="nav-badge">PRODUCT TEARDOWN</span>
+</nav>
+
+<!-- ══ HERO ══ -->
+<section id="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-grid"></div>
+  <div class="hero-orb1"></div>
+  <div class="hero-orb2"></div>
+
+  <div class="hero-content">
+    <div class="hero-label">Product Teardown · AI Voice Platform · 2025</div>
+    <h1 class="hero-title">
+      <div class="hero-title-line l1"><span>ELEVEN</span></div>
+      <div class="hero-title-line l2"><span>LABS</span></div>
+      <div class="hero-title-line l3"><span>DECODED.</span></div>
+    </h1>
+    <p class="hero-sub">A deep-dive product teardown of ElevenLabs — the AI company turning text into hyper-realistic, emotionally expressive human speech. From $0 to $330M ARR in 3 years.</p>
+    <div class="hero-meta">
+      <div class="hm-item">
+        <span class="hm-val" data-target="11">0</span>
+        <span class="hm-lbl">Billion USD Valuation</span>
+      </div>
+      <div class="hm-item">
+        <span class="hm-val" data-target="330">0</span>
+        <span class="hm-lbl">Million ARR (2025)</span>
+      </div>
+      <div class="hm-item">
+        <span class="hm-val" data-target="32">0</span>
+        <span class="hm-lbl">Languages Supported</span>
+      </div>
+      <div class="hm-item">
+        <span class="hm-val" data-target="3">0</span>
+        <span class="hm-lbl">Years to Unicorn</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Waveform decoration -->
+  <div class="wave-strip">
+    <svg class="wave-svg" viewBox="0 0 2000 80" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" style="width:200%;height:100%;">
+      <g fill="rgba(0,229,255,0.5)">
+        <rect x="0" y="30" width="3" height="20" rx="1.5"/>
+        <rect x="8" y="15" width="3" height="50" rx="1.5"/>
+        <rect x="16" y="25" width="3" height="30" rx="1.5"/>
+        <rect x="24" y="10" width="3" height="60" rx="1.5"/>
+        <rect x="32" y="20" width="3" height="40" rx="1.5"/>
+        <rect x="40" y="35" width="3" height="10" rx="1.5"/>
+        <rect x="48" y="5" width="3" height="70" rx="1.5"/>
+        <rect x="56" y="28" width="3" height="24" rx="1.5"/>
+        <rect x="64" y="18" width="3" height="44" rx="1.5"/>
+        <rect x="72" y="12" width="3" height="56" rx="1.5"/>
+        <rect x="80" y="32" width="3" height="16" rx="1.5"/>
+        <rect x="88" y="8" width="3" height="64" rx="1.5"/>
+        <rect x="96" y="22" width="3" height="36" rx="1.5"/>
+        <rect x="104" y="30" width="3" height="20" rx="1.5"/>
+        <rect x="112" y="16" width="3" height="48" rx="1.5"/>
+        <rect x="120" y="4" width="3" height="72" rx="1.5"/>
+        <rect x="128" y="26" width="3" height="28" rx="1.5"/>
+        <rect x="136" y="14" width="3" height="52" rx="1.5"/>
+        <rect x="144" y="36" width="3" height="8" rx="1.5"/>
+        <rect x="152" y="20" width="3" height="40" rx="1.5"/>
+        <rect x="160" y="10" width="3" height="60" rx="1.5"/>
+        <rect x="168" y="28" width="3" height="24" rx="1.5"/>
+        <rect x="176" y="6" width="3" height="68" rx="1.5"/>
+        <rect x="184" y="22" width="3" height="36" rx="1.5"/>
+        <rect x="192" y="32" width="3" height="16" rx="1.5"/>
+        <rect x="200" y="12" width="3" height="56" rx="1.5"/>
+        <rect x="208" y="18" width="3" height="44" rx="1.5"/>
+        <rect x="216" y="30" width="3" height="20" rx="1.5"/>
+        <rect x="224" y="8" width="3" height="64" rx="1.5"/>
+        <rect x="232" y="24" width="3" height="32" rx="1.5"/>
+        <rect x="240" y="14" width="3" height="52" rx="1.5"/>
+        <rect x="248" y="36" width="3" height="8" rx="1.5"/>
+        <rect x="256" y="20" width="3" height="40" rx="1.5"/>
+        <rect x="264" y="2" width="3" height="76" rx="1.5"/>
+        <rect x="272" y="28" width="3" height="24" rx="1.5"/>
+        <rect x="280" y="16" width="3" height="48" rx="1.5"/>
+        <rect x="288" y="34" width="3" height="12" rx="1.5"/>
+        <rect x="296" y="22" width="3" height="36" rx="1.5"/>
+        <rect x="304" y="10" width="3" height="60" rx="1.5"/>
+        <rect x="312" y="30" width="3" height="20" rx="1.5"/>
+        <rect x="320" y="6" width="3" height="68" rx="1.5"/>
+        <rect x="328" y="18" width="3" height="44" rx="1.5"/>
+        <rect x="336" y="12" width="3" height="56" rx="1.5"/>
+        <rect x="344" y="26" width="3" height="28" rx="1.5"/>
+        <rect x="352" y="8" width="3" height="64" rx="1.5"/>
+        <rect x="360" y="32" width="3" height="16" rx="1.5"/>
+        <rect x="368" y="20" width="3" height="40" rx="1.5"/>
+        <rect x="376" y="4" width="3" height="72" rx="1.5"/>
+        <rect x="384" y="24" width="3" height="32" rx="1.5"/>
+        <rect x="392" y="14" width="3" height="52" rx="1.5"/>
+        <rect x="400" y="36" width="3" height="8" rx="1.5"/>
+        <!-- duplicate for seamless scroll -->
+        <rect x="420" y="30" width="3" height="20" rx="1.5"/>
+        <rect x="428" y="15" width="3" height="50" rx="1.5"/>
+        <rect x="436" y="25" width="3" height="30" rx="1.5"/>
+        <rect x="444" y="10" width="3" height="60" rx="1.5"/>
+        <rect x="452" y="20" width="3" height="40" rx="1.5"/>
+        <rect x="460" y="35" width="3" height="10" rx="1.5"/>
+        <rect x="468" y="5" width="3" height="70" rx="1.5"/>
+        <rect x="476" y="28" width="3" height="24" rx="1.5"/>
+        <rect x="484" y="18" width="3" height="44" rx="1.5"/>
+        <rect x="492" y="12" width="3" height="56" rx="1.5"/>
+        <rect x="500" y="32" width="3" height="16" rx="1.5"/>
+        <rect x="508" y="8" width="3" height="64" rx="1.5"/>
+        <rect x="516" y="22" width="3" height="36" rx="1.5"/>
+        <rect x="524" y="30" width="3" height="20" rx="1.5"/>
+        <rect x="532" y="16" width="3" height="48" rx="1.5"/>
+        <rect x="540" y="4" width="3" height="72" rx="1.5"/>
+        <rect x="548" y="26" width="3" height="28" rx="1.5"/>
+        <rect x="556" y="14" width="3" height="52" rx="1.5"/>
+        <rect x="564" y="36" width="3" height="8" rx="1.5"/>
+        <rect x="572" y="20" width="3" height="40" rx="1.5"/>
+        <rect x="580" y="10" width="3" height="60" rx="1.5"/>
+        <rect x="588" y="28" width="3" height="24" rx="1.5"/>
+        <rect x="596" y="6" width="3" height="68" rx="1.5"/>
+        <rect x="604" y="22" width="3" height="36" rx="1.5"/>
+        <rect x="612" y="32" width="3" height="16" rx="1.5"/>
+        <rect x="620" y="12" width="3" height="56" rx="1.5"/>
+        <rect x="628" y="18" width="3" height="44" rx="1.5"/>
+        <rect x="636" y="30" width="3" height="20" rx="1.5"/>
+        <rect x="644" y="8" width="3" height="64" rx="1.5"/>
+        <rect x="652" y="24" width="3" height="32" rx="1.5"/>
+        <rect x="660" y="14" width="3" height="52" rx="1.5"/>
+        <rect x="668" y="36" width="3" height="8" rx="1.5"/>
+        <rect x="676" y="20" width="3" height="40" rx="1.5"/>
+        <rect x="684" y="2" width="3" height="76" rx="1.5"/>
+        <rect x="692" y="28" width="3" height="24" rx="1.5"/>
+        <rect x="700" y="16" width="3" height="48" rx="1.5"/>
+        <rect x="708" y="34" width="3" height="12" rx="1.5"/>
+        <rect x="716" y="22" width="3" height="36" rx="1.5"/>
+        <rect x="724" y="10" width="3" height="60" rx="1.5"/>
+        <rect x="732" y="30" width="3" height="20" rx="1.5"/>
+        <rect x="740" y="6" width="3" height="68" rx="1.5"/>
+        <rect x="748" y="18" width="3" height="44" rx="1.5"/>
+        <rect x="756" y="12" width="3" height="56" rx="1.5"/>
+        <rect x="764" y="26" width="3" height="28" rx="1.5"/>
+        <rect x="772" y="8" width="3" height="64" rx="1.5"/>
+        <rect x="780" y="32" width="3" height="16" rx="1.5"/>
+        <rect x="788" y="20" width="3" height="40" rx="1.5"/>
+        <rect x="796" y="4" width="3" height="72" rx="1.5"/>
+        <rect x="804" y="24" width="3" height="32" rx="1.5"/>
+        <rect x="812" y="14" width="3" height="52" rx="1.5"/>
+        <rect x="820" y="36" width="3" height="8" rx="1.5"/>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- ══ PRODUCT OVERVIEW ══ -->
+<section id="overview" class="sec-alt">
+  <div class="sec-tag reveal">
+    <span class="sec-num">00</span><div class="sec-line"></div><span class="sec-lbl">Overview</span>
+  </div>
+  <h2 class="sec-heading reveal">What is <em>ElevenLabs?</em></h2>
+
+  <div class="ph-embed reveal d2">
+    <div class="ph-icon">🎙️</div>
+    <div class="ph-info">
+      <div class="ph-label">Product Hunt · AI Tools Category</div>
+      <div class="ph-title">ElevenLabs — AI Voice Generation Platform</div>
+      <div class="ph-sub">Founded 2022 by Piotr Dąbkowski & Mati Staniszewski · Series D $11B Valuation (Feb 2026)</div>
+    </div>
+    <div class="ph-badge">🔗 producthunt.com</div>
+  </div>
+
+  <div class="grid2 reveal d3">
+    <div>
+      <p style="font-family:'Inter',sans-serif;font-size:.92rem;line-height:1.9;color:var(--mist);margin-bottom:1.2rem;">ElevenLabs is a <strong style="color:var(--white-warm)">voice-first AI infrastructure company</strong> that converts text into hyper-realistic, emotionally expressive speech. It solves the fundamental problem that has plagued TTS since the beginning: <em style="color:var(--cyan)">AI voices sound robotic, flat, and lifeless.</em></p>
+      <p style="font-family:'Inter',sans-serif;font-size:.92rem;line-height:1.9;color:var(--mist);margin-bottom:1.2rem;">Founded by two Polish engineers — a former <strong style="color:var(--white-warm)">Google ML engineer</strong> and a former <strong style="color:var(--white-warm)">Palantir strategist</strong> — who were frustrated by the poor quality of dubbed Hollywood movies in Poland, ElevenLabs has grown from $0 to <strong style="color:var(--white-warm)">$330M ARR</strong> in under three years.</p>
+      <div class="hl-block">
+        <p><strong style="color:var(--cyan)">Core Mission:</strong> Make every voice heard, in every language, at any scale. From solo content creators to Deutsche Telekom serving millions of customers.</p>
+      </div>
+    </div>
+    <div>
+      <div class="tl">
+        <div class="tl-item reveal d1">
+          <div class="tl-dot2"></div>
+          <div class="tl-year2">2022</div>
+          <div class="tl-head">Founded in Delaware</div>
+          <div class="tl-text">Two friends building AI dubbing tools from frustration with bad film localisation.</div>
+        </div>
+        <div class="tl-item reveal d2">
+          <div class="tl-dot2"></div>
+          <div class="tl-year2">JAN 2023</div>
+          <div class="tl-head">Platform Launch</div>
+          <div class="tl-text">Public launch instantly went viral — creators discovered AI voices that sounded genuinely human.</div>
+        </div>
+        <div class="tl-item reveal d3">
+          <div class="tl-dot2"></div>
+          <div class="tl-year2">JAN 2024</div>
+          <div class="tl-head">Unicorn Status · $1.1B</div>
+          <div class="tl-text">$80M Series B led by Andreessen Horowitz. Launched Voice Library, AI Dubbing Studio.</div>
+        </div>
+        <div class="tl-item reveal d4">
+          <div class="tl-dot2"></div>
+          <div class="tl-year2">JAN 2025</div>
+          <div class="tl-head">Series C · $3.3B Valuation</div>
+          <div class="tl-text">$180M raised. Added Deutsche Telekom, LG Ventures. 100M ARR milestone crossed.</div>
+        </div>
+        <div class="tl-item reveal d5">
+          <div class="tl-dot2"></div>
+          <div class="tl-year2">FEB 2026</div>
+          <div class="tl-head">Series D · $11B Valuation</div>
+          <div class="tl-text">$500M raised. $330M ARR. ElevenAgents enterprise platform launched.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- ══ Q1: PROBLEM ══ -->
+<section id="problem">
+  <div class="sec-tag reveal"><span class="sec-num">01</span><div class="sec-line"></div><span class="sec-lbl">Question One</span></div>
+  <h2 class="sec-heading reveal">Core <em>Problem</em> — What Are They Really Solving?</h2>
+
+  <!-- Live waveform animation -->
+  <div class="waveform-container reveal d2">
+    <span class="wf-label">// ELEVENLABS LIVE VOICE SYNTHESIS MODEL — VISUALISED</span>
+    <div class="wf-bars" id="wf-bars"></div>
+  </div>
+
+  <div class="q-card reveal d3">
+    <div class="q-card-head">
+      <div class="q-num">01</div>
+      <div class="q-title">Is it a voice tool, creator platform, or AI infrastructure company? What is the real core problem?</div>
+    </div>
+    <div class="q-body">
+      <p><strong>Short answer: ElevenLabs is an AI audio infrastructure company</strong> — and "voice tool" drastically undersells what they've built. The deeper problem they're solving operates on three layers simultaneously.</p>
+
+      <div class="hl-block">
+        <p><strong>Layer 1 — The Quality Problem:</strong> Before ElevenLabs, text-to-speech was synonymous with robotic, emotionless audio. Siri, Alexa, Google TTS — all clearly synthetic. ElevenLabs broke this ceiling by generating voices that express genuine emotion, pause naturally, breathe realistically, and modulate tone contextually.</p>
+      </div>
+
+      <div class="hl-block lime">
+        <p><strong>Layer 2 — The Scale Problem:</strong> Global content is exploding — podcasts, audiobooks, customer support, educational content — but human voice talent is expensive, slow, and non-scalable. One voiceover artist can't be in 32 languages simultaneously. ElevenLabs' API lets a startup serve 170 countries without a single recording studio.</p>
+      </div>
+
+      <div class="hl-block amber">
+        <p><strong>Layer 3 — The Infrastructure Problem:</strong> As AI agents proliferate (chatbots, call centers, virtual assistants), they all need voice. ElevenLabs positions itself as the "voice layer" for all AI — the same way Stripe is the payments layer. Their Flash v2.5 model generates speech in under 75ms, making real-time conversational AI actually possible.</p>
+      </div>
+
+      <p>The company's identity has therefore evolved. In 2023 it was a <em>creator tool</em>. By 2024, a <em>platform</em>. By 2026, it's becoming the <strong>voice API backbone for the entire AI industry</strong> — which is why Deutsche Telekom, Revolut, and even the Ukrainian Government are enterprise clients. The $500M Series D and $11B valuation make more sense when seen through this lens: they're not pricing a voice tool, they're pricing AI infrastructure.</p>
+
+      <div class="formula">TTS Quality × Latency Speed × Multilingual Coverage × API Reach = Voice Infrastructure Moat</div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- ══ Q2: USERS ══ -->
+<section id="users" class="sec-alt">
+  <div class="sec-tag reveal"><span class="sec-num">02</span><div class="sec-line"></div><span class="sec-lbl">Question Two</span></div>
+  <h2 class="sec-heading reveal">Primary <span class="lime">Users</span> — Who Are They Building For?</h2>
+
+  <div class="q-card reveal d2" style="margin-bottom:2rem;">
+    <div class="q-card-head">
+      <div class="q-num">02</div>
+      <div class="q-title">Is ElevenLabs built for content creators, developers, media companies, or businesses using AI agents?</div>
+    </div>
+    <div class="q-body">
+      <p>ElevenLabs serves four distinct user segments, but its <strong>priority has structurally shifted</strong> from creators (2023) toward developers and enterprises (2025–2026). Here's the full picture:</p>
+    </div>
+  </div>
+
+  <div class="grid2 reveal d3">
+    <div class="user-card" style="--uc-grad:linear-gradient(135deg,rgba(0,229,255,.05),transparent);">
+      <span class="uc-icon">🎨</span>
+      <div class="uc-title">Content Creators & YouTubers</div>
+      <div class="uc-desc">The original user base. Podcasters, narrators, YouTube voice-overs, e-learning creators. They use ElevenLabs for scalable narration, multilingual content, and custom AI voices. Monthly active users average 15–20 min/session, returning 3–4x monthly.</div>
+      <span class="uc-pill up-cyan">ORIGINAL BASE</span>
+    </div>
+    <div class="user-card" style="--uc-grad:linear-gradient(135deg,rgba(178,255,89,.05),transparent);">
+      <span class="uc-icon">⚙️</span>
+      <div class="uc-title">Developers & Startups</div>
+      <div class="uc-desc">The API is the primary growth engine. Developers building apps, conversational AI, gaming NPCs, accessibility tools. Low latency (under 75ms with Flash v2.5) + ease of integration = sticky product. API usage is ElevenLabs' fastest-growing segment.</div>
+      <span class="uc-pill up-lime">FASTEST GROWTH</span>
+    </div>
+    <div class="user-card" style="--uc-grad:linear-gradient(135deg,rgba(255,171,64,.05),transparent);">
+      <span class="uc-icon">🎬</span>
+      <div class="uc-title">Media & Publishing</div>
+      <div class="uc-desc">Washington Post, TIME, HarperCollins, Storytel — all use ElevenLabs to turn written content into audio at scale. The dubbing studio serves streaming platforms and film studios needing multilingual content without expensive human dubbing.</div>
+      <span class="uc-pill up-amber">HIGH REVENUE</span>
+    </div>
+    <div class="user-card" style="--uc-grad:linear-gradient(135deg,rgba(124,77,255,.05),transparent);">
+      <span class="uc-icon">🏢</span>
+      <div class="uc-title">Enterprise & AI Agents</div>
+      <div class="uc-desc">Deutsche Telekom, Revolut, Square, Ukrainian Government — using ElevenLabs for customer support, citizen engagement, inbound sales. The ElevenAgents platform (2026) specifically targets this segment. $330M ARR is largely enterprise-driven.</div>
+      <span class="uc-pill up-violet">PRIORITY SEGMENT</span>
+    </div>
+  </div>
+
+  <div class="q-card reveal d4" style="margin-top:1.5rem;">
+    <div class="q-card-body" style="padding:1.8rem 2rem;">
+      <div class="hl-block">
+        <p><strong>PM Verdict:</strong> Developers and Enterprise users should be <em>prioritised</em>. They have the highest LTV, create platform lock-in via API integration, and drive compounding ARR. Creator revenue is valuable but churns faster. The $500M Series D is specifically to double down on <strong>ElevenAgents</strong> — the enterprise voice AI platform — confirming this strategic prioritisation is already happening.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- ══ Q3: FEATURES ══ -->
+<section id="features">
+  <div class="sec-tag reveal"><span class="sec-num">03</span><div class="sec-line"></div><span class="sec-lbl">Question Three</span></div>
+  <h2 class="sec-heading reveal">Key Features — What Makes It <em>Powerful?</em></h2>
+
+  <div class="q-card reveal d2" style="margin-bottom:2rem;">
+    <div class="q-card-head">
+      <div class="q-num">03</div>
+      <div class="q-title">Pick 3 key features that make ElevenLabs stand out. Which is the biggest differentiator?</div>
+    </div>
+    <div class="q-body">
+      <p>ElevenLabs has a broad product surface — TTS, voice cloning, dubbing, conversational agents, mobile apps, a voice marketplace — but <strong>three features create the real competitive moat.</strong></p>
+    </div>
+  </div>
+
+  <div class="grid3 reveal d3">
+    <!-- Feature 1 -->
+    <div class="feat-card" style="--fc-accent:var(--cyan);--fc-glow:rgba(0,229,255,.1);--fc-color:var(--cyan);">
+      <div class="feat-card-top">
+        <span class="feat-icon">🧬</span>
+        <span class="feat-badge fb-win">🏆 #1 DIFFERENTIATOR</span>
+        <span class="feat-tag" style="color:var(--cyan)">Voice Cloning + Expression Engine</span>
+        <div class="feat-title">Hyper-Realistic Voice Synthesis</div>
+        <div class="feat-desc">ElevenLabs' core model (Eleven v3, December 2025) goes far beyond robotic TTS. It captures prosody, emotion, breathing patterns, whispers, sighs, and laughter. Advanced audio tags let creators control tone and non-verbal cues. With 70+ language support and <strong style="color:var(--white-warm)">voice cloning from seconds of audio</strong>, it creates a voice "fingerprint" that persists across languages — preserving a creator's vocal identity even in Spanish or Japanese.</div>
+      </div>
+      <div class="feat-card-bottom">
+        <div class="feat-stat">
+          <span class="feat-stat-val">70+</span>
+          <span class="feat-stat-unit">languages supported</span>
+        </div>
+        <div style="font-family:'Inter',sans-serif;font-size:.75rem;color:var(--mist);">Why it wins: No competitor replicates this combination of quality + expressiveness + multilingual voice cloning at this fidelity. It's why Washington Post, HarperCollins, and Netflix-scale companies use ElevenLabs.</div>
+      </div>
+    </div>
+
+    <!-- Feature 2 -->
+    <div class="feat-card" style="--fc-accent:var(--lime);--fc-glow:rgba(178,255,89,.08);--fc-color:var(--lime2);">
+      <div class="feat-card-top">
+        <span class="feat-icon">⚡</span>
+        <span class="feat-tag" style="color:var(--lime2)">Flash v2.5 · Real-Time API</span>
+        <div class="feat-title">Ultra-Low Latency API</div>
+        <div class="feat-desc">The Flash v2.5 model generates speech in <strong style="color:var(--white-warm)">under 75 milliseconds</strong> — fast enough for fully natural real-time conversations. This isn't a convenience feature; it's the technical enabler for the entire conversational AI market. AI agents (customer support bots, virtual assistants, voice interfaces) are only useful if there's no perceptible lag. ElevenLabs' API makes this a product reality.</div>
+      </div>
+      <div class="feat-card-bottom">
+        <div class="feat-stat">
+          <span class="feat-stat-val">&lt;75</span>
+          <span class="feat-stat-unit">ms generation latency</span>
+        </div>
+        <div style="font-family:'Inter',sans-serif;font-size:.75rem;color:var(--mist);">Why it matters: Every AI agent company needs a voice layer. ElevenLabs' latency benchmark means they win the developer-side integrations for real-time voice applications — a market growing with every new AI assistant deployed.</div>
+      </div>
+    </div>
+
+    <!-- Feature 3 -->
+    <div class="feat-card" style="--fc-accent:var(--amber);--fc-glow:rgba(255,171,64,.08);--fc-color:var(--amber);">
+      <div class="feat-card-top">
+        <span class="feat-icon">🌍</span>
+        <span class="feat-tag" style="color:var(--amber)">AI Dubbing + Iconic Voice Marketplace</span>
+        <div class="feat-title">Multilingual Dubbing & Voice Economy</div>
+        <div class="feat-desc">The AI Dubbing Studio automatically translates and re-voices video content while preserving the original speaker's voice identity. Combined with the <strong style="color:var(--white-warm)">Iconic Voice Marketplace</strong> (launched Nov 2025) — which lets brands license celebrity voices including Michael Caine, Matthew McConaughey, and even historical figures like Maya Angelou — ElevenLabs creates a two-sided voice economy. Creator payouts already crossed $1M.</div>
+      </div>
+      <div class="feat-card-bottom">
+        <div class="feat-stat">
+          <span class="feat-stat-val">$3.5B</span>
+          <span class="feat-stat-unit">media localisation market by 2028</span>
+        </div>
+        <div style="font-family:'Inter',sans-serif;font-size:.75rem;color:var(--mist);">Why it's strategic: Dubbing is the bridge to billion-dollar media contracts. The Voice Marketplace creates a supply-side flywheel: richer voices → more content generated → more credits purchased.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Competitor comparison -->
+  <div class="q-card reveal d4" style="margin-top:2rem;">
+    <div class="q-card-head">
+      <div class="q-num" style="color:rgba(0,229,255,.08);">⚡</div>
+      <div class="q-title">Competitor Benchmarking — Voice Quality Score</div>
+    </div>
+    <div class="q-body">
+      <div class="comp-row">
+        <div class="comp-name">ElevenLabs</div>
+        <div class="comp-bar-wrap"><div class="comp-bar" style="background:linear-gradient(90deg,var(--cyan),var(--lime));width:0;" data-w="95"></div></div>
+        <div class="comp-score">95%</div>
+      </div>
+      <div class="comp-row">
+        <div class="comp-name">OpenAI TTS</div>
+        <div class="comp-bar-wrap"><div class="comp-bar" style="background:linear-gradient(90deg,#888,#aaa);width:0;" data-w="80"></div></div>
+        <div class="comp-score">80%</div>
+      </div>
+      <div class="comp-row">
+        <div class="comp-name">Google Cloud TTS</div>
+        <div class="comp-bar-wrap"><div class="comp-bar" style="background:linear-gradient(90deg,#4285f4,#34a853);width:0;" data-w="70"></div></div>
+        <div class="comp-score">70%</div>
+      </div>
+      <div class="comp-row">
+        <div class="comp-name">Amazon Polly</div>
+        <div class="comp-bar-wrap"><div class="comp-bar" style="background:linear-gradient(90deg,#ff9900,#ffb84d);width:0;" data-w="62"></div></div>
+        <div class="comp-score">62%</div>
+      </div>
+      <div class="comp-row">
+        <div class="comp-name">Microsoft Azure TTS</div>
+        <div class="comp-bar-wrap"><div class="comp-bar" style="background:linear-gradient(90deg,#0078d4,#40a0f5);width:0;" data-w="68"></div></div>
+        <div class="comp-score">68%</div>
+      </div>
+      <div class="comp-row">
+        <div class="comp-name">Resemble AI</div>
+        <div class="comp-bar-wrap"><div class="comp-bar" style="background:linear-gradient(90deg,#7c4dff,#b388ff);width:0;" data-w="72"></div></div>
+        <div class="comp-score">72%</div>
+      </div>
+      <p style="font-family:var(--font-mono);font-size:.58rem;color:var(--fog);margin-top:1rem;letter-spacing:1px;">* Composite score based on naturalness, emotion expressiveness, multilingual coverage, and API latency benchmarks. 2025 data.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- ══ Q4: METRICS ══ -->
+<section id="metrics" class="sec-alt">
+  <div class="sec-tag reveal"><span class="sec-num">04</span><div class="sec-line"></div><span class="sec-lbl">Question Four</span></div>
+  <h2 class="sec-heading reveal">Success <span class="amber">Metrics</span> — What Would You Track?</h2>
+
+  <div class="q-card reveal d2" style="margin-bottom:2rem;">
+    <div class="q-card-head">
+      <div class="q-num">04</div>
+      <div class="q-title">If you were PM, what 3 metrics would you track? Think: voice generations, creator retention, API usage, enterprise adoption.</div>
+    </div>
+    <div class="q-body">
+      <p>As PM, I'd structure the metrics framework around ElevenLabs' three-tier business (creator → developer → enterprise), focusing on metrics that reveal both current health and leading indicators of future revenue. Here are the three I'd live and die by — plus a full dashboard:</p>
+    </div>
+  </div>
+
+  <!-- Top 3 metrics -->
+  <div class="grid3 reveal d3">
+    <div class="metric-card" style="--mc-grad:linear-gradient(90deg,var(--cyan),var(--teal));--mc-text:linear-gradient(135deg,var(--cyan),var(--teal));">
+      <span class="metric-val" data-target="330">0</span>
+      <span class="metric-label">Metric #1 · Annual Recurring Revenue</span>
+      <div class="metric-desc"><strong style="color:var(--white-warm)">Why it's #1:</strong> ARR at 66% YoY growth signals whether ElevenLabs is winning enterprise contracts at scale. A slowdown here would indicate competitive pressure from Google/Amazon cloud TTS or platform lock-in erosion. Target: $1.5B by 2030.</div>
+    </div>
+    <div class="metric-card" style="--mc-grad:linear-gradient(90deg,var(--lime),var(--teal));--mc-text:linear-gradient(135deg,var(--lime2),var(--teal));">
+      <span class="metric-val">API</span>
+      <span class="metric-label">Metric #2 · API Monthly Active Developers</span>
+      <div class="metric-desc"><strong style="color:var(--white-warm)">Why it's #2:</strong> Developer MADs (Monthly Active Developers) are the leading indicator of future ARR. Each developer who integrates ElevenLabs into a product potentially creates thousands of end-user voice generations. API stickiness = compounding moat. Track: MADs, integrations/developer, and API overage conversion rate.</div>
+    </div>
+    <div class="metric-card" style="--mc-grad:linear-gradient(90deg,var(--amber),var(--rose));--mc-text:linear-gradient(135deg,var(--amber),var(--rose));">
+      <span class="metric-val">NRR</span>
+      <span class="metric-label">Metric #3 · Net Revenue Retention (Enterprise)</span>
+      <div class="metric-desc"><strong style="color:var(--white-warm)">Why it's #3:</strong> NRR above 120% means existing enterprise clients expand usage faster than any churn. This is the compound growth engine. For ElevenLabs, tracking whether Deutsche Telekom or Revolut grows their monthly spend over time reveals long-term durability. Great voice AI = sticky infrastructure.</div>
+    </div>
+  </div>
+
+  <!-- Additional metrics table -->
+  <div class="q-card reveal d4" style="margin-top:1.5rem;">
+    <div class="q-card-head">
+      <div class="q-num" style="color:rgba(255,171,64,.08);">📊</div>
+      <div class="q-title">Full PM Dashboard — Supporting Metrics</div>
+    </div>
+    <div class="q-body">
+      <table class="sum-table">
+        <thead>
+          <tr><th>Metric</th><th>What It Measures</th><th>Target Benchmark</th><th>Risk If Falling</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Voice Generation Volume (monthly)</td><td>Platform activity & utilisation</td><td>YoY growth &gt;50%</td><td>Creator churn, API abandonment</td></tr>
+          <tr><td>Creator Retention Rate (D30, D90)</td><td>Stickiness of free-to-paid funnel</td><td>D30 &gt;40%, D90 &gt;25%</td><td>Monetisation ceiling</td></tr>
+          <tr><td>Time-to-First-Voice-Clone</td><td>Onboarding friction</td><td>&lt;5 mins</td><td>Developer abandonment</td></tr>
+          <tr><td>Enterprise Customer Count</td><td>Sales velocity</td><td>40%+ YoY</td><td>Revenue concentration risk</td></tr>
+          <tr><td>Voice Library Payout Volume</td><td>Marketplace health</td><td>Growing MoM</td><td>Supply-side flywheel stalls</td></tr>
+          <tr><td>Latency P95 (API calls)</td><td>Technical product quality</td><td>&lt;100ms P95</td><td>Competitive displacement by Big Tech</td></tr>
+          <tr><td>Deepfake Detection Incidents</td><td>Trust & safety</td><td>Near zero escapes</td><td>Regulatory action, brand damage</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Current traction numbers -->
+  <div class="grid3 reveal d5" style="margin-top:1.5rem;">
+    <div class="metric-card" style="--mc-grad:linear-gradient(90deg,var(--violet),var(--cyan));--mc-text:linear-gradient(135deg,#b388ff,var(--cyan));">
+      <span class="metric-val">$11B</span>
+      <span class="metric-label">Feb 2026 Valuation</span>
+      <div class="metric-desc">3× increase in one year, driven by enterprise adoption and ElevenAgents platform launch.</div>
+    </div>
+    <div class="metric-card" style="--mc-grad:linear-gradient(90deg,var(--teal),var(--lime));--mc-text:linear-gradient(135deg,var(--teal),var(--lime2));">
+      <span class="metric-val">$781M</span>
+      <span class="metric-label">Total Funding Raised</span>
+      <div class="metric-desc">Series D $500M (Feb 2026). Backers: a16z, ICONIQ, Sequoia, Deutsche Telekom, LG Ventures.</div>
+    </div>
+    <div class="metric-card" style="--mc-grad:linear-gradient(90deg,var(--rose),var(--amber));--mc-text:linear-gradient(135deg,var(--rose),var(--amber));">
+      <span class="metric-val">$1.5B</span>
+      <span class="metric-label">Projected ARR by 2030</span>
+      <div class="metric-desc">Manhattan Venture Research projects $1.5–2.4B ARR by 2030 on current trajectory.</div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- ══ Q5: RISKS ══ -->
+<section id="risks">
+  <div class="sec-tag reveal"><span class="sec-num">05</span><div class="sec-line"></div><span class="sec-lbl">Question Five</span></div>
+  <h2 class="sec-heading reveal">Biggest <span class="rose">Risks</span> & Limitations</h2>
+
+  <div class="q-card reveal d2" style="margin-bottom:2rem;">
+    <div class="q-card-head">
+      <div class="q-num">05</div>
+      <div class="q-title">What could break ElevenLabs or slow its adoption? Think: ethical concerns, deepfake misuse, competition, regulation, pricing.</div>
+    </div>
+    <div class="q-body">
+      <p>ElevenLabs faces a complex, multi-vector threat landscape. The very technology that makes them powerful — hyper-realistic voice synthesis and cloning — is also the source of their most serious existential risks. Here's a systematic breakdown:</p>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:1rem;" class="reveal d3">
+    <div class="risk-card">
+      <div class="risk-icon">🕵️</div>
+      <div class="risk-body">
+        <div class="risk-title">Deepfake & Voice Fraud — The Existential Risk</div>
+        <div class="risk-desc">Congressional scrutiny is intensifying. A March 2025 Consumer Reports study found ElevenLabs "did not have meaningful safeguards to stop fraud or misuse." Phone scammers cloning voices of family members, political deepfakes, identity theft — all feasible with ElevenLabs' own tools. In 2025, a controversy erupted over ToS language granting "perpetual, irrevocable" licences to user voice data, triggering backlash and partner defections. The company has implemented "No-Go Voices" for political figures, but the arms race between generation and detection continues.</div>
+        <div class="risk-level rl-high">🔴 HIGH SEVERITY · EXISTENTIAL RISK</div>
+      </div>
+    </div>
+
+    <div class="risk-card">
+      <div class="risk-icon">⚖️</div>
+      <div class="risk-body">
+        <div class="risk-title">Regulatory Fragmentation — EU AI Act, State Laws & GDPR</div>
+        <div class="risk-desc">The EU AI Act classifies voice deepfakes as "high-risk" and mandates labelling. Illinois' Biometric Information Privacy Act requires written consent before collecting voice prints — violations can cost $1,000–$5,000 per incident. Several US states and India have enacted or proposed laws on AI audio. Spain has heavy fines for unlabelled AI content. Navigating fragmented global regulation at enterprise scale is operationally complex and legally expensive. One major regulatory ruling against voice cloning could halt specific product lines.</div>
+        <div class="risk-level rl-high">🔴 HIGH SEVERITY · GROWTH LIMITER</div>
+      </div>
+    </div>
+
+    <div class="risk-card">
+      <div class="risk-icon">🦾</div>
+      <div class="risk-body">
+        <div class="risk-title">Big Tech Platform Risk — Google, Amazon, Microsoft, OpenAI</div>
+        <div class="risk-desc">Google Cloud TTS, Amazon Polly, Microsoft Azure Neural TTS, and OpenAI's TTS are all bundled into existing cloud contracts that enterprise buyers already have. Big Tech can price TTS at near-zero as a loss leader to drive cloud usage, making ElevenLabs' pricing model uncompetitive at the commodity layer. The saving grace: ElevenLabs' quality and feature breadth is currently ahead — but that gap narrows every quarter. Voice synthesis is converging toward commodity, and ElevenLabs must keep innovating to stay differentiated.</div>
+        <div class="risk-level rl-high">🔴 HIGH SEVERITY · COMPETITIVE</div>
+      </div>
+    </div>
+
+    <div class="risk-card">
+      <div class="risk-icon">🎭</div>
+      <div class="risk-body">
+        <div class="risk-title">Creator & Celebrity Backlash — SAG-AFTRA, IP, & Consent</div>
+        <div class="risk-desc">Directors Guillermo del Toro and Emma Thompson have publicly condemned AI in creative work. SAG-AFTRA fought a 118-day strike in 2023 to secure AI voice protections. The Iconic Voice Marketplace (consent-based) helps, but the risk remains: one high-profile lawsuit from a celebrity claiming unauthorised voice replication could generate enormous PR damage. The "perpetual licence" ToS controversy in early 2025 showed how quickly creator trust can erode.</div>
+        <div class="risk-level rl-med">🟡 MEDIUM SEVERITY · TRUST RISK</div>
+      </div>
+    </div>
+
+    <div class="risk-card">
+      <div class="risk-icon">📉</div>
+      <div class="risk-body">
+        <div class="risk-title">Commoditisation & Margin Compression</div>
+        <div class="risk-desc">Basic TTS quality is converging across providers. Anyone with basic technical skills can already clone a voice from seconds of audio using open-source models. As this democratises further, ElevenLabs' premium pricing faces downward pressure. The company's revenue projections ($1.5–2.4B by 2030) assume sustained quality differentiation in a market that is rapidly standardising. Pivoting to enterprise agents and infrastructure (ElevenAgents) is the right strategic move, but execution risk is high.</div>
+        <div class="risk-level rl-med">🟡 MEDIUM SEVERITY · PRICING RISK</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="q-card reveal d4" style="margin-top:1.5rem;">
+    <div class="q-card-body" style="padding:1.8rem 2rem;">
+      <div class="hl-block rose">
+        <p><strong>PM Verdict on Risk Strategy:</strong> ElevenLabs must invest heavily in trust infrastructure (watermarking, consent protocols, detection tools) and enterprise compliance, or risk regulatory action that could trigger involuntary product restrictions. The pivot to ElevenAgents is the right hedge — enterprise clients bring contracts, compliance frameworks, and credibility that self-serve consumer tools never can.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- ══ SUMMARY ══ -->
+<section id="summary" class="sec-alt">
+  <div class="sec-tag reveal"><span class="sec-num">06</span><div class="sec-line"></div><span class="sec-lbl">Summary</span></div>
+  <h2 class="sec-heading reveal">Teardown <em>Summary</em></h2>
+
+  <div class="q-card reveal d2">
+    <div class="q-card-body" style="padding:2rem;">
+      <table class="sum-table">
+        <thead>
+          <tr><th>Dimension</th><th>Finding</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Core Problem</td><td>AI audio infrastructure — not just TTS. Voice layer for the AI industry (latency + quality + scale + multilingual).</td></tr>
+          <tr><td>Primary Users</td><td>Developers & Enterprise are priority; Creators are the base. $330M ARR is enterprise-dominated.</td></tr>
+          <tr><td>#1 Feature</td><td>Hyper-realistic voice synthesis (Eleven v3) with emotional expressiveness + multilingual cloning. Biggest differentiator.</td></tr>
+          <tr><td>Biggest Opportunity</td><td>ElevenAgents — voice AI layer for every enterprise AI workflow. $500M Series D is betting on this.</td></tr>
+          <tr><td>Top 3 PM Metrics</td><td>1. ARR growth rate &nbsp; 2. API Developer MADs &nbsp; 3. Enterprise NRR</td></tr>
+          <tr><td>Biggest Risk</td><td>Deepfake/fraud misuse + regulatory fragmentation. One major legislative crackdown could restrict product lines.</td></tr>
+          <tr><td>Competitive Position</td><td>Ahead on quality, latency, and breadth today. Big Tech closing the gap — must keep innovating or commoditise.</td></tr>
+          <tr><td>Verdict</td><td>Category-defining company building for a real secular shift. High reward, high risk. Bet on enterprise pivot succeeding.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<hr class="divider"/>
+
+<!-- ══ AUTHOR ══ -->
+<section id="author">
+  <div class="sec-tag reveal"><span class="sec-num">07</span><div class="sec-line"></div><span class="sec-lbl">Author</span></div>
+  <h2 class="sec-heading reveal">About the <em>Analyst</em></h2>
+
+  <div class="author-card reveal d2">
+    <div class="author-avatar">AP</div>
+    <div class="author-info">
+      <div class="author-name">AKSHAY PRAJAPATI</div>
+      <div class="author-role">AI/ML · Product Analysis · IIT Patna</div>
+      <div class="author-bio">Product analyst and AI/ML enthusiast. This teardown was created as part of a structured product analysis programme, applying PM frameworks to understand ElevenLabs' strategic positioning, user segmentation, feature moats, key success metrics, and risk landscape.</div>
+      <div class="author-contacts">
+        <a href="mailto:akshayprajapati464@gmail.com" class="contact-pill">✉ akshayprajapati464@gmail.com</a>
+        <a href="tel:+919879366437" class="contact-pill">📱 +91 98793 66437</a>
+      </div>
+      <div class="id-badge">
+        <div>
+          <div class="id-label">Submission ID</div>
+          <div class="id-val">IITP_AIML_2601344</div>
+        </div>
+        <div style="width:1px;height:30px;background:var(--border2);"></div>
+        <div>
+          <div class="id-label">Programme</div>
+          <div class="id-val">IIT Patna · AI/ML Track</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="ft-logo">11<span>LABS</span> · TEARDOWN</div>
+  <div class="ft-links">
+    <a href="#problem">Problem</a>
+    <a href="#users">Users</a>
+    <a href="#features">Features</a>
+    <a href="#metrics">Metrics</a>
+    <a href="#risks">Risks</a>
+  </div>
+  <div class="ft-copy">© 2025 · AKSHAY PRAJAPATI · IITP_AIML_2601344</div>
+</footer>
+
+<script>
+/* ── LOADER ── */
+(()=>{
+  const bar=document.getElementById('ldb'),pct=document.getElementById('ldp'),fill=document.getElementById('ldf'),loader=document.getElementById('loader');
+  let p=0;
+  document.body.style.overflow='hidden';
+  const iv=setInterval(()=>{
+    p=Math.min(p+Math.random()*15,100);
+    bar.style.width=p+'%';
+    pct.textContent='LOADING TEARDOWN · '+Math.floor(p)+'%';
+    if(p>=100){
+      clearInterval(iv);
+      fill.style.clipPath='inset(0 0% 0 0)';
+      setTimeout(()=>{loader.classList.add('out');document.body.style.overflow='';boot();},700);
+    }
+  },90);
+})();
+
+/* ── CURSOR ── */
+const cd=document.getElementById('cd'),cr=document.getElementById('cr');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cd.style.left=mx+'px';cd.style.top=my+'px';});
+(function animR(){rx+=(mx-rx)*.1;ry+=(my-ry)*.1;cr.style.left=rx+'px';cr.style.top=ry+'px';requestAnimationFrame(animR);})();
+document.querySelectorAll('a,button,.q-card,.feat-card,.user-card,.metric-card,.risk-card').forEach(el=>{
+  el.addEventListener('mouseenter',()=>document.body.classList.add('hlk'));
+  el.addEventListener('mouseleave',()=>document.body.classList.remove('hlk'));
+});
+
+/* ── NAV SCROLL ── */
+window.addEventListener('scroll',()=>{
+  document.getElementById('nav').classList.toggle('sc',scrollY>60);
+  const dh=document.documentElement.scrollHeight-innerHeight;
+  document.getElementById('prog').style.width=(scrollY/dh*100)+'%';
+},{ passive:true });
+
+/* ── HERO CANVAS PARTICLES ── */
+function initCanvas(){
+  const c=document.getElementById('hero-canvas'),ctx=c.getContext('2d');
+  let W,H,ps;
+  function resize(){W=c.width=c.offsetWidth;H=c.height=c.offsetHeight;init();}
+  function init(){
+    ps=Array.from({length:60},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.5+.3,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,a:Math.random()}));
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ps.forEach((p,i)=>{
+      ps.slice(i+1).forEach(q=>{
+        const dx=p.x-q.x,dy=p.y-q.y,d=Math.sqrt(dx*dx+dy*dy);
+        if(d<130){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.strokeStyle=`rgba(0,229,255,${(1-d/130)*.08})`;ctx.lineWidth=.5;ctx.stroke();}
+      });
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(0,229,255,${p.a*.4})`;ctx.fill();
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
+      p.a=.3+Math.sin(Date.now()*.001+i)*.2;
+    });
+    requestAnimationFrame(draw);
+  }
+  resize();window.addEventListener('resize',resize);draw();
+}
+initCanvas();
+
+/* ── WAVEFORM ── */
+function initWaveform(){
+  const c=document.getElementById('wf-bars');
+  if(!c)return;
+  for(let i=0;i<90;i++){
+    const b=document.createElement('div');
+    b.className='wf-bar';
+    const h1=Math.floor(Math.random()*30+10),h2=Math.floor(Math.random()*60+20);
+    b.style.setProperty('--h1',h1+'%');
+    b.style.setProperty('--h2',h2+'%');
+    b.style.setProperty('--d',(Math.random()*1.5+.5)+'s');
+    b.style.animationDelay=(Math.random()*2)+'s';
+    const hue=Math.random()>.5?'var(--cyan)':'var(--lime2)';
+    b.style.background=hue;
+    c.appendChild(b);
+  }
+}
+initWaveform();
+
+/* ── REVEAL ── */
+function initReveal(){
+  const ob=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('v');ob.unobserve(e.target);}});},{threshold:.08,rootMargin:'0px 0px -40px 0px'});
+  document.querySelectorAll('.reveal,.reveal-l,.reveal-r').forEach(el=>ob.observe(el));
+}
+
+/* ── COUNTERS ── */
+function initCounters(){
+  const ob=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){
+    const t=parseInt(e.target.dataset.target),dur=1600,start=performance.now();
+    const step=now=>{const p=Math.min((now-start)/dur,1),ease=1-Math.pow(1-p,4);e.target.textContent=Math.floor(ease*t);if(p<1)requestAnimationFrame(step);};
+    requestAnimationFrame(step);ob.unobserve(e.target);
+  }});},{threshold:.5});
+  document.querySelectorAll('[data-target]').forEach(el=>ob.observe(el));
+}
+
+/* ── COMP BARS ── */
+function initCompBars(){
+  const ob=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){
+    e.target.querySelectorAll('.comp-bar[data-w]').forEach(b=>{b.style.width=b.dataset.w+'%';});
+    ob.unobserve(e.target);
+  }});},{threshold:.2});
+  document.querySelectorAll('.q-card').forEach(el=>ob.observe(el));
+}
+
+/* ── SMOOTH SCROLL ── */
+function initScroll(){
+  document.querySelectorAll('a[href^="#"]').forEach(a=>{
+    a.addEventListener('click',e=>{
+      const id=a.getAttribute('href').slice(1),el=document.getElementById(id);
+      if(el){e.preventDefault();el.scrollIntoView({behavior:'smooth',block:'start'});}
+    });
+  });
+}
+
+/* ── PARALLAX ── */
+function initParallax(){
+  window.addEventListener('scroll',()=>{
+    const y=scrollY;
+    const o1=document.querySelector('.hero-orb1'),o2=document.querySelector('.hero-orb2');
+    if(o1)o1.style.transform=`translateY(${y*.15}px)`;
+    if(o2)o2.style.transform=`translateY(${-y*.12}px)`;
+  },{passive:true});
+}
+
+function boot(){
+  initReveal();
+  initCounters();
+  initCompBars();
+  initScroll();
+  initParallax();
+}
+</script>
+</body>
+</html>
